@@ -7,7 +7,7 @@ export default {
     }
     for (let attempt = 1; attempt <= 2; attempt++) {
       const start = Date.now()
-      let status = 'network_error'
+      let status = 0
       try {
         const response = await fetch(url, {
           redirect: 'error',
@@ -25,7 +25,7 @@ export default {
           await response.body?.cancel()
         }
       } catch { /* Never log the request URL or response body. */ }
-      console.warn({ event: 'unhealthy', at: event.scheduledTime, status, attempt })
+      console.warn({ event: 'unhealthy', at: event.scheduledTime, status: status || 'network_error', attempt })
       if (attempt === 1) await new Promise(resolve => setTimeout(resolve, 10000))
     }
     throw new Error('Health check failed twice')
