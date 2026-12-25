@@ -1,10 +1,11 @@
 name: Service health
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/health.yml']
   schedule:
-    # UTC 23:00 to 14:59 inclusive is 07:00 to 22:59 in China.
-    - cron: '2-59/5 0-14,23 * * *'
-    - cron: '2-59/5 15-22 * * *'
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
 
 permissions: {}
 concurrency:
@@ -14,9 +15,10 @@ concurrency:
 jobs:
   probe:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      vars.PROBE_WINDOW == 'all' ||
-      (vars.PROBE_WINDOW == 'day' && github.event.schedule == '2-59/5 0-14,23 * * *')
+      github.event.repository.private == false &&
+      (github.event_name == 'workflow_dispatch' ||
+       vars.PROBE_WINDOW == 'all' ||
+       vars.PROBE_WINDOW == 'day')
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -28,8 +30,9 @@ jobs:
           node --input-type=module <<'NODE'
           import { setTimeout as wait } from 'node:timers/promises';
           const { HEALTH_URL, WINDOW, GITHUB_EVENT_NAME } = process.env;
+          console.log('Trigger: %s, UTC %s', GITHUB_EVENT_NAME, new Date().toISOString());
           const hour = (new Date().getUTCHours() + 8) % 24;
-          if (GITHUB_EVENT_NAME === 'schedule' && WINDOW !== 'all' &&
+          if (GITHUB_EVENT_NAME !== 'workflow_dispatch' && WINDOW !== 'all' &&
               (WINDOW !== 'day' || hour < 7 || hour >= 23)) {
             console.log('Outside monitoring window');
             process.exit(0);
